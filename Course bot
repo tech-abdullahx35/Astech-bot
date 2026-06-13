@@ -1,0 +1,557 @@
+#!/usr/bin/env python3
+# ============================================
+#   ASTECHTEAM - VIP Course Unlock Bot
+#   Bot Token yahan daalo
+# ============================================
+
+import logging
+from telegram import (
+    Update, InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto
+)
+from telegram.ext import (
+    Application, CommandHandler, CallbackQueryHandler,
+    MessageHandler, filters, ContextTypes, ConversationHandler
+)
+
+# ============================================
+#   CONFIG - YAHAN EDIT KARO
+# ============================================
+
+BOT_TOKEN = "8876947437:AAHqaDj7Xre_WA5iA0la7YkcX8mWStOS2DU"  # 👈 Token yahan
+
+ADMIN_IDS = [6919223988]  # 👈 Apna Telegram ID daalo
+
+CHANNELS = [
+    {"name": "SMT OTP", "link": "https://t.me/smt_otp", "username": "@smt_otp"},
+    {"name": "SMT OTP Group", "link": "https://t.me/smt_otp_group", "username": "@smt_otp_group"},
+    {"name": "ASTechTeam", "link": "https://t.me/astechteam", "username": "@astechteam"},
+]
+
+PAYMENT_INFO = """
+💳 *Payment Details:*
+
+📱 JazzCash: `0303-0382667`
+👤 Account Name: `Abdullah Yousaf`
+
+💰 VIP Price: *Rs. 500*
+
+✅ Payment ke baad screenshot bhejo!
+"""
+
+# ============================================
+#   COURSES DATA
+# ============================================
+
+COURSES = {
+    "freelancing": {
+        "name": "💼 Freelancing Courses",
+        "free": [
+            {"title": "Fiverr Basics", "content": "👉 https://t.me/astechteam - Join for link"},
+        ],
+        "vip": [
+            {"title": "Fiverr Pro Mastery 2024", "content": " 🔗 Link: https://youtube.com/playlist?list=PL_LlhPe7FRY5RQIJCF8BP918uWsS5vOUj&si=fx05--8WP1dX9RhS"},
+            {"title": "Upwork Complete Guide", "content": " 🔗 Link: https://youtube.com/playlist?list=PLOcBrhpyD5YVYtx0BKaVlBI2apHBVkoeV&si=ds9HLcd-RK23BPgl"},
+            {"title": "Freelance Income $1000/month", "content": "🔗 Link: https://youtu.be/z2QLALwNwQw?si=w93sM_g7jRTDtLgf"},
+        ]
+    },
+    "editing": {
+        "name": "🎬 Video Editing",
+        "free": [
+            {"title": "CapCut Basics", "content": "👉 https://t.me/astechteam - Join for link"},
+        ],
+        "vip": [
+            {"title": "Premiere Pro Full Course", "content": "🔗 Link: https://youtube.com/playlist?list=PLTukPelH6ee5_v3nky06GOXzELQ7Em-Ck&si=xbvrDTTZbhYimi12"},
+            {"title": "After Effects Motion Graphics", "content": "🔗 Link: https://youtube.com/playlist?list=PLW-zSkCnZ-gD8OcjTPu-u_Rxl9-kI9Xqr&si=lTdEj_VZKHvRialV"},
+            {"title": "CapCut Pro Editing Secrets", "content": "🔗 Link: https://youtube.com/playlist?list=PLNs-AlbiDvCQir8tvV549PTu2CfSM1pON&si=DmEVVQocMtNyUz8v"},
+        ]
+    },
+    "programming": {
+        "name": "💻 Programming",
+        "free": [
+            {"title": "HTML Basics", "content": "👉 https://t.me/astechteam - Join for link"},
+        ],
+        "vip": [
+            {"title": "Python Full Course 2024", "content": "🔗 Link: https://youtube.com/playlist?list=PLGjplNEQ1it8-0CmoljS5yeV-GlKSUEt0&si=HmyBslNmK6kI9_fr"},
+            {"title": "Web Development Bootcamp", "content": "🔗 Link: https://youtube.com/playlist?list=PLVht7UBOfJb8p7ehKW_yDfCrzAJVRHrE7&si=u2NmqW0ISue0R8T9"},
+            {"title": "App Development Flutter", "content": "🔗 Link: https://youtube.com/playlist?list=PLlvhNpz1tBvHVsPXhY3ipbYmkp9QPEQOj&si=dhk0VrJU8oIpFtpV"},
+        ]
+    },
+    "ai_tools": {
+        "name": "🤖 AI Tools",
+        "free": [
+            {"title": "ChatGPT Basics", "content": "👉 https://t.me/astechteam - Join for link"},
+        ],
+        "vip": [
+            {"title": "AI Tools Mastery Pack", "content": "🔗 Link: https://www.google.com/url?sa=t&source=web&rct=j&opi=89978449&url=https://coursiv-ai-tools-mastery.soft112.com/&ved=2ahUKEwjujuLfooWVAxV0Zv4FHaY5AcQQFnoECB4QAQ&sqi=2&usg=AOvVaw0f2vAZ2qGnd1oWNImOx7Nr"},
+            {"title": "Midjourney Pro Guide", "content": "🔗 Link: https://youtube.com/playlist?list=PLsaZXe5Zf2eHBiSNyWv3rsAWm1NmaXIcZ&si=gsIXLyitWxyIv5WK"},
+            {"title": "Make Money with AI 2026", "content": "🔗 Link: https://youtu.be/K8Ros5RhJW4?si=TZRRm3DkdQHbwIPb"},
+        ]
+    },
+    "social_media": {
+        "name": "📱 Social Media",
+        "free": [
+            {"title": "Instagram Growth Tips", "content": "👉 https://t.me/astechteam - Join for link"},
+        ],
+        "vip": [
+            {"title": "YouTube Monetization Guide", "content": "🔗 Link: https://youtu.be/3ZiFBHxmTR4?si=oCvTv4Lpd5l6vdi4"},
+            {"title": "TikTok Viral Strategy", "content": "🔗 Link: https://youtu.be/ypm2nRT8mRE?si=d-U4OyujcVuPvRTu"},
+            {"title": "Facebook Ads Mastery", "content": "🔗 Link: https://youtube.com/playlist?list=PL_LlhPe7FRY6crdNZzt0KGQE1d-3-8K8V&si=IUL0vgIP_cqpVl3B"},
+        ]
+    },
+}
+
+# ============================================
+#   DATABASE (Simple Dict - Production mein
+#   SQLite use karo)
+# ============================================
+
+users_db = {}      # {user_id: {"vip": bool, "joined": bool, "name": str}}
+pending_payments = {}  # {user_id: {"photo_id": str, "amount": str}}
+
+# ============================================
+#   STATES
+# ============================================
+
+WAITING_SCREENSHOT = 1
+
+# ============================================
+#   HELPERS
+# ============================================
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+
+def get_user(user_id):
+    if user_id not in users_db:
+        users_db[user_id] = {"vip": False, "joined": False, "name": ""}
+    return users_db[user_id]
+
+
+def is_admin(user_id):
+    return user_id in ADMIN_IDS
+
+
+async def check_channels(update: Update, context: ContextTypes.DEFAULT_TYPE, user_id: int):
+    not_joined = []
+    for ch in CHANNELS:
+        try:
+            member = await context.bot.get_chat_member(ch["username"], user_id)
+            if member.status in ["left", "kicked", "banned"]:
+                not_joined.append(ch)
+        except:
+            not_joined.append(ch)
+    return not_joined
+
+
+# ============================================
+#   FORCE JOIN SCREEN
+# ============================================
+
+async def show_join_screen(update: Update, context: ContextTypes.DEFAULT_TYPE, not_joined):
+    keyboard = []
+    for ch in not_joined:
+        keyboard.append([InlineKeyboardButton(f"📢 {ch['name']}", url=ch["link"])])
+    keyboard.append([InlineKeyboardButton("✅ Join kar liya — Verify Karo!", callback_data="verify_join")])
+
+    text = (
+        "⚠️ *Pehle in channels ko join karo!*\n\n"
+        "Neeche diye channels join karo phir\n"
+        "*Verify Karo* button dabao 👇"
+    )
+
+    if update.message:
+        await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode="Markdown")
+    else:
+        await update.callback_query.edit_message_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode="Markdown")
+
+
+# ============================================
+#   /start COMMAND
+# ============================================
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user = update.effective_user
+    user_data = get_user(user.id)
+    user_data["name"] = user.first_name
+
+    not_joined = await check_channels(update, context, user.id)
+    if not_joined:
+        await show_join_screen(update, context, not_joined)
+        return
+
+    user_data["joined"] = True
+    await show_main_menu(update, context, user)
+
+
+async def show_main_menu(update: Update, context: ContextTypes.DEFAULT_TYPE, user=None):
+    if user is None:
+        user = update.effective_user
+
+    user_data = get_user(user.id)
+    vip_badge = "👑 VIP Member" if user_data["vip"] else "🆓 Free User"
+
+    text = (
+        f"🎓 *ASTechTeam Course Hub*\n\n"
+        f"Salam {user.first_name}! 👋\n"
+        f"Status: {vip_badge}\n\n"
+        f"{'✨ VIP courses unlock hain!' if user_data['vip'] else '🔒 VIP unlock karo — Rs.500 mein sabhi courses!'}\n\n"
+        f"Category choose karo 👇"
+    )
+
+    keyboard = [
+        [InlineKeyboardButton("💼 Freelancing", callback_data="cat_freelancing"),
+         InlineKeyboardButton("🎬 Video Editing", callback_data="cat_editing")],
+        [InlineKeyboardButton("💻 Programming", callback_data="cat_programming"),
+         InlineKeyboardButton("🤖 AI Tools", callback_data="cat_ai_tools")],
+        [InlineKeyboardButton("📱 Social Media", callback_data="cat_social_media")],
+        [InlineKeyboardButton("👑 VIP Unlock Karo", callback_data="buy_vip")],
+        [InlineKeyboardButton("👤 Mera Account", callback_data="my_account")],
+    ]
+
+    if update.message:
+        await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode="Markdown")
+    else:
+        await update.callback_query.edit_message_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode="Markdown")
+
+
+# ============================================
+#   VERIFY JOIN
+# ============================================
+
+async def verify_join(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    user = query.from_user
+
+    not_joined = await check_channels(update, context, user.id)
+    if not_joined:
+        await show_join_screen(update, context, not_joined)
+        return
+
+    get_user(user.id)["joined"] = True
+    await show_main_menu(update, context, user)
+
+
+# ============================================
+#   CATEGORY HANDLER
+# ============================================
+
+async def show_category(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    cat_key = query.data.replace("cat_", "")
+    user_data = get_user(query.from_user.id)
+
+    if cat_key not in COURSES:
+        return
+
+    cat = COURSES[cat_key]
+    is_vip = user_data["vip"]
+
+    text = f"{cat['name']}\n\n"
+    keyboard = []
+
+    # Free courses
+    text += "🆓 *Free Courses:*\n"
+    for i, course in enumerate(cat["free"]):
+        keyboard.append([InlineKeyboardButton(f"🆓 {course['title']}", callback_data=f"course_{cat_key}_free_{i}")])
+
+    # VIP courses
+    text += f"\n👑 *VIP Courses ({len(cat['vip'])} available):*\n"
+    if is_vip:
+        for i, course in enumerate(cat["vip"]):
+            keyboard.append([InlineKeyboardButton(f"✅ {course['title']}", callback_data=f"course_{cat_key}_vip_{i}")])
+    else:
+        text += "🔒 VIP unlock karo sabhi courses dekhne ke liye!\n"
+        keyboard.append([InlineKeyboardButton("👑 VIP Unlock — Rs.500", callback_data="buy_vip")])
+
+    keyboard.append([InlineKeyboardButton("🔙 Back", callback_data="main_menu")])
+    await query.edit_message_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode="Markdown")
+
+
+# ============================================
+#   COURSE DETAIL
+# ============================================
+
+async def show_course(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+
+    parts = query.data.split("_")
+    # course_{cat}_{type}_{index}
+    cat_key = parts[1]
+    course_type = parts[2]
+    index = int(parts[3])
+    user_data = get_user(query.from_user.id)
+
+    if course_type == "vip" and not user_data["vip"]:
+        await query.answer("🔒 Pehle VIP unlock karo!", show_alert=True)
+        return
+
+    course = COURSES[cat_key][course_type][index]
+    text = f"📚 *{course['title']}*\n\n{course['content']}"
+
+    keyboard = [[InlineKeyboardButton("🔙 Back", callback_data=f"cat_{cat_key}")]]
+    await query.edit_message_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode="Markdown")
+
+
+# ============================================
+#   BUY VIP
+# ============================================
+
+async def buy_vip(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+
+    keyboard = [
+        [InlineKeyboardButton("📤 Screenshot Bhejo", callback_data="send_screenshot")],
+        [InlineKeyboardButton("🔙 Back", callback_data="main_menu")],
+    ]
+
+    await query.edit_message_text(
+        PAYMENT_INFO + "\n\n✅ Payment karo aur screenshot bhejo — admin 5 min mein activate karega!",
+        reply_markup=InlineKeyboardMarkup(keyboard),
+        parse_mode="Markdown"
+    )
+
+
+# ============================================
+#   SCREENSHOT UPLOAD
+# ============================================
+
+async def ask_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    context.user_data["waiting_screenshot"] = True
+    await query.edit_message_text(
+        "📸 *Payment screenshot bhejo!*\n\nSirf image bhejo — admin verify karega.",
+        parse_mode="Markdown"
+    )
+    return WAITING_SCREENSHOT
+
+
+async def receive_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not context.user_data.get("waiting_screenshot"):
+        return
+
+    user = update.effective_user
+    photo = update.message.photo[-1] if update.message.photo else None
+
+    if not photo:
+        await update.message.reply_text("❌ Sirf image bhejo!")
+        return
+
+    pending_payments[user.id] = {"photo_id": photo.file_id, "name": user.first_name}
+    context.user_data["waiting_screenshot"] = False
+
+    await update.message.reply_text(
+        "✅ *Screenshot receive ho gaya!*\n\nAdmin jald verify karega. Thoda wait karo 🕐",
+        parse_mode="Markdown"
+    )
+
+    # Admin ko notify karo
+    for admin_id in ADMIN_IDS:
+        keyboard = [
+            [InlineKeyboardButton("✅ Approve", callback_data=f"approve_{user.id}"),
+             InlineKeyboardButton("❌ Reject", callback_data=f"reject_{user.id}")]
+        ]
+        try:
+            await context.bot.send_photo(
+                admin_id,
+                photo=photo.file_id,
+                caption=f"💳 *New Payment Request*\n\n👤 User: {user.first_name}\n🆔 ID: `{user.id}`\n\nApprove ya Reject karo:",
+                reply_markup=InlineKeyboardMarkup(keyboard),
+                parse_mode="Markdown"
+            )
+        except:
+            pass
+
+    return ConversationHandler.END
+
+
+# ============================================
+#   ADMIN: APPROVE / REJECT
+# ============================================
+
+async def admin_approve(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+
+    if not is_admin(query.from_user.id):
+        return
+
+    user_id = int(query.data.split("_")[1])
+    get_user(user_id)["vip"] = True
+
+    if user_id in pending_payments:
+        del pending_payments[user_id]
+
+    await query.edit_message_caption("✅ *Approved!* User ko VIP mil gaya.")
+
+    try:
+        await context.bot.send_message(
+            user_id,
+            "🎉 *Congratulations!*\n\n👑 Tumhara VIP activate ho gaya!\n\n/start dabao sabhi courses dekhne ke liye!",
+            parse_mode="Markdown"
+        )
+    except:
+        pass
+
+
+async def admin_reject(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+
+    if not is_admin(query.from_user.id):
+        return
+
+    user_id = int(query.data.split("_")[1])
+
+    if user_id in pending_payments:
+        del pending_payments[user_id]
+
+    await query.edit_message_caption("❌ *Rejected!*")
+
+    try:
+        await context.bot.send_message(
+            user_id,
+            "❌ *Payment verify nahi hui.*\n\nSahi screenshot bhejo ya /start se dobara try karo.",
+            parse_mode="Markdown"
+        )
+    except:
+        pass
+
+
+# ============================================
+#   MY ACCOUNT
+# ============================================
+
+async def my_account(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    user = query.from_user
+    user_data = get_user(user.id)
+
+    status = "👑 VIP Member" if user_data["vip"] else "🆓 Free User"
+    text = (
+        f"👤 *Mera Account*\n\n"
+        f"📛 Name: {user.first_name}\n"
+        f"🆔 ID: `{user.id}`\n"
+        f"💎 Status: {status}\n\n"
+        f"{'✅ Sabhi courses unlock hain!' if user_data['vip'] else '❌ VIP nahi hai — upgrade karo!'}"
+    )
+
+    keyboard = [[InlineKeyboardButton("🔙 Back", callback_data="main_menu")]]
+    if not user_data["vip"]:
+        keyboard.insert(0, [InlineKeyboardButton("👑 VIP Upgrade", callback_data="buy_vip")])
+
+    await query.edit_message_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode="Markdown")
+
+
+# ============================================
+#   ADMIN COMMANDS
+# ============================================
+
+async def admin_panel(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not is_admin(update.effective_user.id):
+        return
+
+    total = len(users_db)
+    vip_count = sum(1 for u in users_db.values() if u["vip"])
+    pending = len(pending_payments)
+
+    text = (
+        f"🔧 *Admin Panel*\n\n"
+        f"👥 Total Users: {total}\n"
+        f"👑 VIP Users: {vip_count}\n"
+        f"⏳ Pending Payments: {pending}\n"
+    )
+
+    keyboard = [
+        [InlineKeyboardButton("📢 Broadcast", callback_data="admin_broadcast")],
+        [InlineKeyboardButton("👑 Manual VIP Add", callback_data="admin_addvip")],
+    ]
+    await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode="Markdown")
+
+
+async def broadcast_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not is_admin(update.effective_user.id):
+        return
+    if not context.args:
+        await update.message.reply_text("Usage: /broadcast Yahan message likho")
+        return
+
+    msg = " ".join(context.args)
+    sent = 0
+    for uid in users_db:
+        try:
+            await context.bot.send_message(uid, f"📢 *ASTechTeam Announcement*\n\n{msg}", parse_mode="Markdown")
+            sent += 1
+        except:
+            pass
+
+    await update.message.reply_text(f"✅ Broadcast send: {sent} users")
+
+
+async def add_vip_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not is_admin(update.effective_user.id):
+        return
+    if not context.args:
+        await update.message.reply_text("Usage: /addvip USER_ID")
+        return
+
+    uid = int(context.args[0])
+    get_user(uid)["vip"] = True
+    await update.message.reply_text(f"✅ User {uid} ko VIP mil gaya!")
+    try:
+        await context.bot.send_message(uid, "🎉 *Admin ne tumhara VIP activate kar diya!*\n\n/start dabao!", parse_mode="Markdown")
+    except:
+        pass
+
+
+async def remove_vip_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not is_admin(update.effective_user.id):
+        return
+    if not context.args:
+        await update.message.reply_text("Usage: /removevip USER_ID")
+        return
+
+    uid = int(context.args[0])
+    if uid in users_db:
+        users_db[uid]["vip"] = False
+    await update.message.reply_text(f"✅ User {uid} ka VIP remove ho gaya!")
+
+
+# ============================================
+#   MAIN MENU CALLBACK
+# ============================================
+
+async def main_menu_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    await show_main_menu(update, context)
+
+
+# ============================================
+#   MAIN
+# ============================================
+
+def main():
+    app = Application.builder().token(BOT_TOKEN).build()
+
+    # Screenshot conversation
+    conv = ConversationHandler(
+        entry_points=[CallbackQueryHandler(ask_screenshot, pattern="send_screenshot")],
+        states={WAITING_SCREENSHOT: [MessageHandler(filters.PHOTO, receive_screenshot)]},
+        fallbacks=[]
+    )
+
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("admin", admin_panel))
+    app.add_handler(CommandHandler("broadcast", broadcast_command))
+    app.add_handler(CommandHandler("addvip", add_vip_command))
+    app.add_handler(CommandHandler("removevip", remove_vip_command))
+
+    app.add_handler(conv)
+    app.add_handler(CallbackQueryHandler(verify_join, pattern="verif
